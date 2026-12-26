@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IELTS Study Tracker</title>
+<meta name="claude:search" content="A personal IELTS study planner and learning journal. Set a daily goal, record study time, vocabulary, grammar and mistakes, then review them with progress charts and a weekly report. Clean tabbed dashboard with light and dark themes.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#191c22;--mut:#626975;--line:#e3e6eb;--acc:#257de0;--plan:#f47230;--soft:#eaf2fd;--ok:#0b7a2a;--bad:#c23030;--warn:#fff4e5;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111214;--card:#1a1c1f;--ink:#eee;--mut:#a0a6af;--line:#2d3036;--acc:#338ced;--plan:#e76624;--soft:#1c2a3d;--ok:#4cc46a;--bad:#f07575;--warn:#33281a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111214;--card:#1a1c1f;--ink:#eee;--mut:#a0a6af;--line:#2d3036;--acc:#338ced;--plan:#e76624;--soft:#1c2a3d;--ok:#4cc46a;--bad:#f07575;--warn:#33281a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,header{max-width:880px;margin:0 auto;padding:0 16px}
+header{padding-top:20px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:14px 0 6px}
+nav{display:flex;gap:4px;margin:14px 0;overflow-x:auto}
+nav a{padding:7px 14px;border-radius:99px;text-decoration:none;color:var(--mut);white-space:nowrap}
+nav a.on{background:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.hero{border-color:var(--acc);border-width:2px}
+.warn{background:var(--warn)}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1;min-width:160px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{min-height:64px;resize:vertical}
+input[type=checkbox]{width:auto}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.link{border:0;background:none;color:var(--acc);padding:2px 4px}
+button:disabled{opacity:.5;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.tag{display:inline-block;font-size:12px;background:var(--soft);border-radius:99px;padding:1px 9px;margin-right:4px}
+.sub{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 10px}
+.err{color:var(--bad);font-size:14px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:160px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:2px;height:100%}
+.col i{width:42%;max-width:22px;border-radius:4px 4px 0 0;background:var(--acc)}.col i.p{background:var(--plan)}
+.xl{display:flex;gap:8px;font-size:11px;color:var(--mut)}.xl span{flex:1;text-align:center}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--acc);margin:0 4px 0 12px}.key i.p{background:var(--plan)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<header>
+<h1>IELTS Study Tracker</h1>
+<div class="mut" id="sub">Loading your records…</div>
+<nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const SKILLS=["Listening","Reading","Writing","Speaking","Vocabulary & Grammar"];
+const TAGS=["Vocabulary","Grammar","Pronunciation","Fluency","Coherence","Task response","Comprehension","Spelling","Timing","Other"];
+const GKINDS=["Grammar","Sentence structure","Speaking expression","Writing expression"];
+const STEPS=[1,3,7,14,30];
+const TOPICS={
+"Listening":[["Section 1–2: form and map completion","Catch spelling, numbers and direction words on the first hearing"],["Section 3: multiple choice with two or three speakers","Track who agrees, who changes their mind, and spot distractors"],["Section 4: lecture note completion","Predict word type before listening and follow signposting"],["Dictation of a 2-minute clip","Find the sounds and linking you miss"]],
+"Reading":[["True / False / Not Given set","Separate contradiction from missing information"],["Matching headings passage","Identify each paragraph's main idea in under a minute"],["One full passage in 20 minutes","Build pacing and skimming under time pressure"],["Summary completion","Locate paraphrases quickly and respect word limits"]],
+"Writing":[["Task 2 opinion essay: plan and write 250+ words","A clear position with two developed body paragraphs"],["Task 1: describe a chart in 150+ words","A strong overview and grouped comparisons"],["Rewrite your last essay's weakest paragraph","Better cohesion and fewer repeated errors"],["Task 2 problem and solution: two essay plans","Faster idea generation with specific examples"]],
+"Speaking":[["Part 1: everyday topics, 3–4 sentence answers","Concise, natural answers using 5W1H to extend"],["Part 2: 2-minute cue card, record yourself","Speak the full 2 minutes with a clear structure"],["Part 3: discussion with Contrasting Ideas","Compare viewpoints and justify your opinion"],["Shadow a 1-minute native clip","Smoother stress, intonation and linking"]],
+"Vocabulary & Grammar":[["Clear your due review cards","Recall older words without looking"],["Collocations for one essay topic (10 items)","More precise word combinations"],["Complex sentences: relative and concessive clauses","Wider grammatical range with control"],["Turn 5 past mistakes into correct sentences","Stop repeating the same errors"]]};
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>iso(new Date());
+const day=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>add(s,-((day(s).getDay()+6)%7));
+const diff=(a,b)=>Math.round((day(b)-day(a))/864e5);
+const hrs=m=>(m/60).toFixed(1)+" h";
+const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+let S={sessions:{},settings:{target:7.5,minutes:45,exam:""}};
+let col=null,sample=null,downloads=null,ready=false,mode="loading",loadErr="";
+let ui={edit:null,q:"",cat:"Vocabulary",week:monday(today()),show:{},ai:"",aiBusy:false};
+const queue={};
+
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",3500)}
+function persist(id,data){
+  const copy=JSON.parse(JSON.stringify(data));
+  queue[id]=(queue[id]||Promise.resolve()).then(async()=>{
+    if(mode==="db") await col.doc(id).set(copy);
+    else localStorage.setItem("ielts:"+id,JSON.stringify(copy));
+  }).catch(e=>{toast("Not saved. Check your connection and save again.");console.error(e)});
+  return queue[id];
+}
+function remove(id){
+  delete S.sessions[id];
+  queue[id]=(queue[id]||Promise.resolve()).then(()=>mode==="db"?col.doc(id).delete():localStorage.removeItem("ielts:"+id)).catch(()=>toast("Could not delete. Try again."));
+}
+function ingest(id,d){
+  d=JSON.parse(JSON.stringify(d));
+  if(id==="settings")Object.assign(S.settings,d);
+  else if(d.date){for(const k of["tasks","mistakes","vocab","grammar","takeaways"])d[k]=d[k]||[];S.sessions[id]=d}
+}
+async function load(){
+  try{
+    let db=null,user=null;
+    if(window.claude?.use){
+      [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+      claude.use("sample").then(x=>{sample=x;if(!ui.edit)render()});
+      claude.use("downloads").then(x=>{downloads=x;if(!ui.edit)render()});
+    }
+    if(!window.claude)downloads={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}};
+    if(db&&user){
+      col=db.collection("data/users/"+await user.id());
+      const snap=await col.get();
+      snap.docs.forEach(d=>ingest(d.id,d.data()));
+      mode="db";
+    }else{
+      mode="local";
+      try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("ielts:"))ingest(k.slice(6),JSON.parse(localStorage.getItem(k)))}}catch(e){mode="memory"}
+    }
+    ready=true;
+  }catch(e){console.error(e);loadErr="Your records could not be loaded, so editing is paused to protect them. Reload the page to try again."}
+  render();
+}
+
+/* ---------- derived data ---------- */
+const all=()=>Object.entries(S.sessions).map(([id,s])=>({id,...s})).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+const done=()=>all().filter(s=>s.status==="completed");
+function streak(){
+  const set=new Set(done().map(s=>s.date));let d=today(),n=0;
+  if(!set.has(d))d=add(d,-1);
+  while(set.has(d)){n++;d=add(d,-1)}
+  return n;
+}
+function knowledge(){
+  const out=[];
+  for(const s of all()){
+    s.vocab.forEach((v,i)=>{if(!v.word)return;
+      out.push({cat:"Vocabulary",key:"vocab",i,s,title:v.word,body:[v.vi,v.def,v.syn&&"Synonyms: "+v.syn,v.example&&"e.g. "+v.example].filter(Boolean),r:v,front:v.word});
+      if(v.colloc)out.push({cat:"Collocations",s,title:v.colloc,body:["From: "+v.word+(v.vi?" ("+v.vi+")":"")]});
+    });
+    s.grammar.forEach((g,i)=>{if(!g.text)return;
+      const cat={"Grammar":"Grammar","Sentence structure":"Sentence structures","Speaking expression":"Speaking expressions","Writing expression":"Writing expressions"}[g.kind]||"Grammar";
+      out.push({cat,key:"grammar",i,s,title:g.text,body:[g.example&&"e.g. "+g.example,g.apply&&"Use it: "+g.apply].filter(Boolean),r:g,front:g.text});
+    });
+    s.mistakes.forEach((m,i)=>{if(!m.text)return;
+      out.push({cat:"Common mistakes",key:"mistakes",i,s,title:m.text,body:[m.tag+" · "+s.skill],r:m,front:m.text});
+    });
+  }
+  return out;
+}
+const dueOn=k=>k.r.next||add(k.s.date,1);
+const due=()=>knowledge().filter(k=>k.r&&dueOn(k)<=today());
+function tagCounts(list){const c={};list.forEach(s=>s.mistakes.forEach(m=>{if(m.text)c[m.tag]=(c[m.tag]||0)+1}));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+
+function recommend(minutes){
+  const d=done(),t=today(),recent=d.filter(s=>diff(s.date,t)<=30);
+  const dueN=due().length;
+  const scored=SKILLS.map((sk,order)=>{
+    const mine=d.filter(s=>s.skill===sk);
+    const gap=mine.length?diff(mine[0].date,t):null;
+    const r=recent.filter(s=>s.skill===sk);
+    const miss=sum(r,s=>s.mistakes.length),hard=r.filter(s=>(s.difficult||"").trim()).length;
+    const share=sum(mine.filter(s=>diff(s.date,t)<=14),s=>s.actualMin);
+    let score=(gap===null?20:Math.min(gap,14))+Math.min(miss,10)+hard*1.5-share/30;
+    const why=[];
+    if(gap===null)why.push("not practised yet");else if(gap>=3)why.push("last practised "+gap+" days ago");
+    if(miss)why.push(miss+" mistake"+(miss>1?"s":"")+" logged in 30 days");
+    if(hard)why.push("you noted difficulty "+hard+" time"+(hard>1?"s":""));
+    if(sk==="Vocabulary & Grammar"){score+=Math.min(dueN,30)/3;if(dueN)why.push(dueN+" items due for review")}
+    if((sk==="Speaking"||sk==="Writing")&&S.settings.target>=7){score+=2;why.push("productive skills matter for band "+S.settings.target)}
+    const [topic,outcome]=TOPICS[sk][mine.length%TOPICS[sk].length];
+    return{skill:sk,topic,outcome,score,order,why:why.join(", ")||"keeps your rotation balanced",minutes};
+  });
+  return scored.sort((a,b)=>b.score-a.score||a.order-b.order);
+}
+
+/* ---------- views ---------- */
+const opts=(a,v)=>a.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+const fld=(label,path,val,type="input",extra="")=>`<label>${label}${type==="area"?`<textarea data-f="${path}" ${extra}>${esc(val)}</textarea>`:`<input data-f="${path}" value="${esc(val)}" ${extra}>`}</label>`;
+
+function goalForm(pre={}){
+  return `<form id="goal"><div class="grid2">
+  <label>Study date<input type="date" name="date" value="${esc(pre.date||today())}" required></label>
+  <label>Planned minutes<input type="number" name="min" min="5" max="720" value="${esc(pre.minutes||S.settings.minutes)}" required></label>
+  <label>IELTS skill<select name="skill">${opts(SKILLS,pre.skill)}</select></label></div>
+  <label>Learning objective<input name="objective" required placeholder="What will you be able to do after this session?" value="${esc(pre.outcome||"")}"></label>
+  <label>Tasks (one per line)<textarea name="tasks" required>${esc(pre.topic||"")}</textarea></label>
+  <p><button class="pri">Set my goal</button></p></form>`;
+}
+function sessionCard(s){
+  const complete=s.status==="completed";
+  const running=s.startedAt?Math.floor((Date.now()-s.startedAt)/6e4):null;
+  return `<div class="item"><div><span class="tag">${esc(s.skill)}</span><span class="tag">${esc(s.date)}</span><span class="tag">${complete?"✓ Completed":"Open"}</span></div>
+  <b>${esc(s.objective)}</b>
+  ${s.tasks.map((t,i)=>`<div><label style="display:inline;color:var(--ink);font-size:14px"><input type="checkbox" data-task="${s.id}:${i}" ${t.done?"checked":""}> ${esc(t.text)}</label></div>`).join("")}
+  <div class="mut">Planned ${esc(s.plannedMin)} min${s.actualMin?" · studied "+esc(s.actualMin)+" min":""}${running!==null?" · timer running: "+running+" min":""}</div>
+  <div class="row" style="margin-top:6px">
+  ${complete?"":`<button data-act="timer" data-id="${s.id}">${s.startedAt?"Stop timer":"Start timer"}</button>`}
+  <button class="${complete?"":"pri"}" data-act="open" data-id="${s.id}">${complete?"View / edit journal":"Write journal"}</button>
+  <button class="link" data-act="del" data-id="${s.id}">${ui.del===s.id?"Tap again to delete":"Delete"}</button></div></div>`;
+}
+function viewToday(){
+  const t=today(),list=all().filter(s=>s.date===t),open=all().filter(s=>s.date<t&&s.status!=="completed");
+  const planned=sum(list,s=>s.plannedMin),actual=sum(list,s=>s.actualMin),recs=recommend(S.settings.minutes);
+  const wk=done().filter(s=>s.date>=monday(t));
+  return `<section class="card hero ${list.length?"":"warn"}">
+  ${list.length?`<h2>Today's goal</h2>${list.map(sessionCard).join("")}
+   <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,planned?actual/planned*100:0)}%"></i></div><div class="mut">${actual} of ${planned} planned minutes</div>
+   <details style="margin-top:10px" ${ui.pre?"open":""}><summary>Add another session</summary>${goalForm(ui.pre||{})}</details>`
+  :`<h2>⏰ You haven't set today's goal yet</h2><div class="mut">Define it before you start studying.</div>${goalForm(ui.pre||{})}`}
+  </section>
+  <div class="stats"><div class="stat"><b>${streak()} 🔥</b><span>day streak</span></div><div class="stat"><b>${hrs(sum(wk,s=>s.actualMin))}</b><span>this week</span></div><div class="stat"><b>${due().length}</b><span>items due for review</span></div><div class="stat"><b>${esc(S.settings.target)}</b><span>target band${S.settings.exam?" · "+Math.max(0,diff(t,S.settings.exam))+" days left":""}</span></div></div>
+  ${open.length?`<section class="card"><h2>Unfinished goals</h2>${open.slice(0,5).map(sessionCard).join("")}</section>`:""}
+  <section class="card"><h2>Recommended next</h2>
+  ${recs.slice(0,3).map((r,i)=>`<div class="item"><span class="tag">${esc(r.skill)}</span><span class="tag">${r.minutes} min</span><div><b>${esc(r.topic)}</b></div><div>Outcome: ${esc(r.outcome)}</div><div class="mut">Why: ${esc(r.why)}</div><button class="link" data-act="use" data-i="${i}">Use as my goal →</button></div>`).join("")}
+  ${sample?`<div class="item"><button data-act="coach" ${ui.aiBusy?"disabled":""}>${ui.aiBusy?"Claude is thinking…":"Ask Claude for a personalised plan"}</button><div id="ai" style="white-space:pre-wrap;margin-top:8px">${esc(ui.ai)}</div></div>`:""}
+  </section>
+  <section class="card"><h2>Settings</h2><div class="grid2">
+  <label>Target band<select data-set="target">${opts(["5.5","6","6.5","7","7.5","8","8.5","9"],String(S.settings.target))}</select></label>
+  <label>Usual available minutes<input type="number" min="5" max="720" data-set="minutes" value="${esc(S.settings.minutes)}"></label>
+  <label>Exam date (optional)<input type="date" data-set="exam" value="${esc(S.settings.exam)}"></label></div>
+  ${downloads?`<p class="row"><button data-act="ics">Add a daily calendar reminder</button><button data-act="backup">Download backup</button></p>`:""}</section>`;
+}
+function viewEditor(){
+  const s=S.sessions[ui.edit],d=ui.draft;
+  const x=(i,list)=>`<button type="button" class="link" data-act="rm" data-list="${list}" data-i="${i}">Remove</button>`;
+  return `<section class="card"><button class="link" data-act="close">← Back</button>
+  <h2>Learning journal · ${esc(s.date)} · ${esc(s.skill)}</h2><div class="mut">Goal: ${esc(s.objective)}</div>
+  <h3>A. Study summary</h3>
+  ${fld("Actual minutes *","actualMin",d.actualMin||"","input",'type="number" min="1" max="720"')}
+  ${fld("What did I study today? *","studied",d.studied||"","area")}
+  ${fld("What did I complete?","completed",d.completed||"","area")}
+  ${fld("What did I find difficult?","difficult",d.difficult||"","area")}
+  <h3>Mistakes I made</h3>
+  ${d.mistakes.map((m,i)=>`<div class="row sub"><div class="grow">${fld("Mistake → correction",`mistakes.${i}.text`,m.text)}</div><label>Type<select data-f="mistakes.${i}.tag">${opts(TAGS,m.tag)}</select></label>${x(i,"mistakes")}</div>`).join("")}
+  <button data-act="more" data-list="mistakes">+ Mistake</button>
+  <h3>B. Vocabulary</h3>
+  ${d.vocab.map((v,i)=>`<div class="sub"><div class="grid2">
+   ${fld("English word or phrase *",`vocab.${i}.word`,v.word)}${fld("Nghĩa tiếng Việt (theo ngữ cảnh) *",`vocab.${i}.vi`,v.vi)}
+   ${fld("English definition",`vocab.${i}.def`,v.def)}${fld("Synonyms and related words",`vocab.${i}.syn`,v.syn)}
+   ${fld("Common collocations",`vocab.${i}.colloc`,v.colloc)}${fld("Example sentence *",`vocab.${i}.example`,v.example)}</div>
+   ${sample?`<button type="button" data-act="fill" data-i="${i}">Fill empty fields with Claude</button>`:""}${x(i,"vocab")}</div>`).join("")}
+  <button data-act="more" data-list="vocab">+ Word</button>
+  <h3>C. Grammar, structures and expressions</h3>
+  ${d.grammar.map((g,i)=>`<div class="sub"><label>Category<select data-f="grammar.${i}.kind">${opts(GKINDS,g.kind)}</select></label>
+   ${fld("Rule, structure or expression",`grammar.${i}.text`,g.text)}${fld("Example sentence",`grammar.${i}.example`,g.example)}${fld("How to use it in Writing or Speaking",`grammar.${i}.apply`,g.apply)}${x(i,"grammar")}</div>`).join("")}
+  <button data-act="more" data-list="grammar">+ Grammar or expression</button>
+  <h3>D. Key takeaways (3 to 5) *</h3>
+  ${[0,1,2,3,4].map(i=>`<input data-f="takeaways.${i}" value="${esc(d.takeaways[i]||"")}" placeholder="${i+1}${i<3?" (required)":""}" style="margin-bottom:6px" aria-label="Takeaway ${i+1}">`).join("")}
+  ${fld("What I need to remember","remember",d.remember||"","area")}
+  ${fld("What I need to improve","improve",d.improve||"","area")}
+  <div class="err" id="err" role="alert"></div>
+  <p class="row">${s.status==="completed"?`<button class="pri" data-act="complete">Save changes</button>`:`<button class="pri" data-act="complete">Mark as completed</button><button data-act="draft">Save draft</button>`}</p></section>`;
+}
+function viewHistory(){
+  const list=all();
+  return `<section class="card"><h2>All study records</h2>${list.length?list.map(sessionCard).join(""):'<p class="mut">No sessions yet. Set your first goal on the Today tab.</p>'}</section>`;
+}
+function bars(groups){
+  const max=Math.max(60,...groups.flatMap(g=>[g.p,g.a]));
+  return `<div class="key mut">Hours, peak ${hrs(max)} <i class="p"></i>Planned<i></i>Actual</div>
+  <div class="chart">${groups.map(g=>`<div class="col" title="${g.label}: planned ${hrs(g.p)}, actual ${hrs(g.a)}"><i class="p" style="height:${g.p/max*100}%"></i><i style="height:${g.a/max*100}%"></i></div>`).join("")}</div>
+  <div class="xl">${groups.map(g=>`<span>${g.label}</span>`).join("")}</div>
+  <details><summary class="mut">Show as table</summary><table><tr><th>Period</th><th>Planned</th><th>Actual</th></tr>${groups.map(g=>`<tr><td>${g.label}</td><td>${hrs(g.p)}</td><td>${hrs(g.a)}</td></tr>`).join("")}</table></details>`;
+}
+function viewProgress(){
+  const t=today(),past=all().filter(s=>s.date<=t),d=done(),total=sum(all(),s=>s.actualMin);
+  const days=new Set(all().filter(s=>s.actualMin>0).map(s=>s.date)).size;
+  const group=(f,label)=>({label,p:sum(past.filter(f),s=>s.plannedMin),a:sum(past.filter(f),s=>s.actualMin)});
+  const weeks=[...Array(8)].map((_,i)=>{const m=add(monday(t),-7*(7-i));return group(s=>monday(s.date)===m,m.slice(8)+"/"+m.slice(5,7))});
+  const months=[...Array(6)].map((_,i)=>{const n=day(t);n.setDate(1);n.setMonth(n.getMonth()-(5-i));const k=iso(n).slice(0,7);return group(s=>s.date.startsWith(k),n.toLocaleString("en",{month:"short"}))});
+  const max=Math.max(1,...SKILLS.map(k=>sum(all().filter(s=>s.skill===k),s=>s.actualMin)));
+  const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="stats">${stat(hrs(total),"total study time")}${stat(days,"study days")}${stat((days?Math.round(total/days):0)+" min","average per study day")}${stat(hrs(weeks[7].a),"this week")}${stat(hrs(months[5].a),"this month")}${stat(past.length?Math.round(d.filter(s=>s.date<=t).length/past.length*100)+"%":"–","goals completed")}${stat(streak(),"current streak (days)")}</div>
+  <section class="card"><h2>Weekly, last 8 weeks</h2>${bars(weeks)}</section>
+  <section class="card"><h2>Monthly, last 6 months</h2>${bars(months)}</section>
+  <section class="card"><h2>By skill</h2>${SKILLS.map(k=>{const l=all().filter(s=>s.skill===k),a=sum(l,s=>s.actualMin);return `<div class="item"><div class="row"><b class="grow">${esc(k)}</b><span class="mut">${hrs(a)} actual / ${hrs(sum(l.filter(s=>s.date<=t),s=>s.plannedMin))} planned · ${l.filter(s=>s.status==="completed").length} sessions</span></div><div class="bar"><i style="width:${a/max*100}%"></i></div></div>`}).join("")}</section>`;
+}
+const CATS=["Vocabulary","Collocations","Grammar","Sentence structures","Speaking expressions","Writing expressions","Common mistakes"];
+function kList(){
+  const k=knowledge(),q=ui.q.trim().toLowerCase();
+  const list=k.filter(x=>(q?true:x.cat===ui.cat)&&(!q||(x.title+" "+x.body.join(" ")).toLowerCase().includes(q)));
+  return list.length?list.map(x=>`<div class="item">${q?`<span class="tag">${x.cat}</span>`:""}<b>${esc(x.title)}</b>${x.body.map(b=>`<div>${esc(b)}</div>`).join("")}<div class="mut">Learned ${x.s.date}${x.r?(dueOn(x)<=today()?" · due for review":" · next review "+esc(dueOn(x))):""}</div></div>`).join(""):'<p class="mut">Nothing here yet. Items appear automatically from your journals.</p>';
+}
+function viewKnowledge(){
+  const d=due(),c=d[0];
+  return `<section class="card"><h2>Review (${d.length} due)</h2>${c?`<span class="tag">${c.cat}</span><p style="font-size:19px"><b>${esc(c.front)}</b></p>
+   <div class="mut">${c.cat==="Common mistakes"?"Say the correct version aloud.":c.cat==="Vocabulary"?"Recall the meaning and make a sentence.":"Make your own sentence with it."}</div>
+   ${ui.show.a?`${c.body.map(b=>`<div>${esc(b)}</div>`).join("")}<p class="row"><button class="pri" data-act="got">I remembered</button><button data-act="forgot">Review again tomorrow</button></p>`:`<p><button data-act="reveal">Show answer</button></p>`}`:'<p class="mut">Nothing due. New items come up the day after you log them.</p>'}</section>
+  <section class="card"><h2>Knowledge bank</h2><input id="q" type="search" placeholder="Search everything…" value="${esc(ui.q)}">
+  <div class="row" style="margin:10px 0">${CATS.map(x=>`<button data-act="cat" data-c="${x}" class="${x===ui.cat?"pri":""}">${x}</button>`).join("")}</div>
+  <div id="klist">${kList()}</div></section>`;
+}
+function weekData(){
+  const a=ui.week,b=add(a,6),list=all().filter(s=>s.date>=a&&s.date<=b),d=list.filter(s=>s.status==="completed");
+  const skills=SKILLS.map(k=>[k,list.filter(s=>s.skill===k&&s.actualMin>0).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]);
+  const vocab=list.flatMap(s=>s.vocab.filter(v=>v.word).map(v=>v.word+(v.vi?" – "+v.vi:"")));
+  const gram=list.flatMap(s=>s.grammar.filter(g=>g.text).map(g=>g.text));
+  const weak=[...tagCounts(list).map(([t,n])=>t+": "+n+" mistake"+(n>1?"s":"")),...list.filter(s=>(s.difficult||"").trim()).map(s=>s.skill+": "+s.difficult.trim()),...list.filter(s=>(s.improve||"").trim()).map(s=>"Improve: "+s.improve.trim())];
+  const unfinished=list.filter(s=>s.status!=="completed"||s.tasks.some(t=>!t.done)).map(s=>s.date+" "+s.skill+": "+(s.tasks.filter(t=>!t.done).map(t=>t.text).join("; ")||"journal not completed"));
+  const next=[];
+  const missing=SKILLS.filter(k=>!d.some(s=>s.skill===k));
+  if(missing.length)next.push("Schedule the skills you missed: "+missing.join(", ")+".");
+  const top=tagCounts(list)[0];if(top)next.push("Give one session to "+top[0].toLowerCase()+", your most frequent mistake type.");
+  const n=new Set(d.map(s=>s.date)).size;
+  next.push(n<5?"Aim for "+Math.min(5,n+2)+" completed study days.":"Keep "+n+" study days and add one timed practice test.");
+  if(unfinished.length)next.push("Finish or drop "+unfinished.length+" unfinished goal(s).");
+  return{a,b,sections:[
+    ["Overview",["Study hours: "+hrs(sum(list,s=>s.actualMin)),"Completed study days: "+n+" of 7"]],
+    ["Most practised skills",skills.map(x=>x[0]+" ("+x[1]+" session"+(x[1]>1?"s":"")+")")],
+    ["New vocabulary ("+vocab.length+")",vocab],["Grammar and structures ("+gram.length+")",gram],
+    ["Main weaknesses",weak],["Unfinished goals",unfinished],["Recommendations for next week",next]]};
+}
+function viewWeek(){
+  const w=weekData();
+  return `<section class="card"><div class="row"><button data-act="week" data-n="-7" aria-label="Previous week">←</button><h2 class="grow" style="margin:0;text-align:center">${w.a} to ${w.b}</h2><button data-act="week" data-n="7" aria-label="Next week">→</button></div>
+  ${w.sections.map(([h,l])=>`<h3>${h}</h3>${l.length?"<ul>"+l.map(x=>`<li>${esc(x)}</li>`).join("")+"</ul>":'<div class="mut">Nothing recorded.</div>'}`).join("")}
+  <p><button data-act="copy">Copy report</button></p></section>`;
+}
+
+const TABS={today:["Today",viewToday],journal:["Journal",viewHistory],progress:["Progress",viewProgress],knowledge:["Knowledge",viewKnowledge],weekly:["Weekly review",viewWeek]};
+const tab=()=>TABS[location.hash.slice(1)]?location.hash.slice(1):"today";
+function render(){
+  $("#nav").innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}" class="${k===tab()&&!ui.edit?"on":""}">${v[0]}</a>`).join("");
+  if(!ready){$("#app").innerHTML=loadErr?`<div class="card warn">${loadErr}</div>`:"";return}
+  $("#sub").textContent={db:"Saved privately to your account",local:"Saved in this browser only",memory:"Not being saved in this view"}[mode]+" · "+new Date().toDateString();
+  $("#app").innerHTML=ui.edit&&S.sessions[ui.edit]?viewEditor():TABS[tab()][1]();
+}
+
+/* ---------- journal ---------- */
+function openJournal(id){
+  const s=S.sessions[id],d=JSON.parse(JSON.stringify(s));
+  if(s.startedAt)d.actualMin=(+s.actualMin||0)+Math.max(1,Math.round((Date.now()-s.startedAt)/6e4));
+  delete d.startedAt;
+  if(!d.vocab.length)d.vocab.push({word:""});
+  if(!d.grammar.length)d.grammar.push({kind:s.skill==="Speaking"?"Speaking expression":s.skill==="Writing"?"Writing expression":"Grammar",text:""});
+  ui.edit=id;ui.draft=d;ui.dirty=false;render();scrollTo(0,0);
+}
+function cleaned(){
+  const d=JSON.parse(JSON.stringify(ui.draft));
+  d.actualMin=+d.actualMin||0;
+  d.mistakes=d.mistakes.filter(m=>(m.text||"").trim()).map(m=>({...m,tag:m.tag||"Grammar"}));
+  d.vocab=d.vocab.filter(v=>["word","vi","def","syn","colloc","example"].some(k=>(v[k]||"").trim()));
+  d.grammar=d.grammar.filter(g=>["text","example","apply"].some(k=>(g[k]||"").trim()));
+  d.takeaways=d.takeaways.map(t=>(t||"").trim()).filter(Boolean);
+  return d;
+}
+function problems(d){
+  const p=[];
+  if(!(d.actualMin>0&&d.actualMin<=720))p.push("actual minutes (1 to 720)");
+  if(!(d.studied||"").trim())p.push("what you studied");
+  if(d.takeaways.length<3)p.push("at least 3 takeaways");
+  if(d.vocab.some(v=>!(v.word||"").trim()||!(v.vi||"").trim()||!(v.example||"").trim()))p.push("word, Vietnamese meaning and example for every vocabulary entry");
+  if(d.grammar.some(g=>!(g.text||"").trim()))p.push("the rule or expression for every grammar entry");
+  return p;
+}
+let auto;
+function autosave(){
+  ui.dirty=true;clearTimeout(auto);
+  const id=ui.edit;
+  if(S.sessions[id].status==="completed")return;
+  auto=setTimeout(()=>saveDraft(id),1500);
+}
+function saveDraft(id){
+  if(ui.edit!==id||!S.sessions[id])return;
+  const d=cleaned();d.status="planned";S.sessions[id]=d;persist(id,d);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("input",e=>{
+  const f=e.target.dataset.f;
+  if(f){const p=f.split(".");let o=ui.draft;while(p.length>1)o=o[p.shift()];o[p[0]]=e.target.value;autosave()}
+  if(e.target.id==="q"){ui.q=e.target.value;$("#klist").innerHTML=kList()}
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.set){
+    const k=el.dataset.set;
+    S.settings[k]=k==="exam"?el.value:Math.max(k==="minutes"?5:1,+el.value||0);
+    persist("settings",S.settings);render();
+  }
+  if(el.dataset.task){const[id,i]=el.dataset.task.split(":");S.sessions[id].tasks[i].done=el.checked;persist(id,S.sessions[id])}
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();if(e.target.id!=="goal"||!ready)return;
+  const f=new FormData(e.target),objective=f.get("objective").trim(),tasks=f.get("tasks").split("\n").map(t=>t.trim()).filter(Boolean);
+  if(!objective||!tasks.length){toast("Add an objective and at least one task.");return}
+  const id="s_"+uid(),date=f.get("date");
+  S.sessions[id]={date,plannedMin:+f.get("min"),skill:f.get("skill"),objective,tasks:tasks.map(text=>({text,done:false})),status:"planned",actualMin:0,mistakes:[],vocab:[],grammar:[],takeaways:[]};
+  persist(id,S.sessions[id]);ui.pre=null;render();toast(date===today()?"Goal set. Start the timer when you begin.":"Goal saved for "+date+". Find it under Journal.");
+});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const act=b.dataset.act,id=b.dataset.id,i=+b.dataset.i;
+  if(act==="open")openJournal(id);
+  else if(act==="timer"){
+    const s=S.sessions[id];
+    if(s.startedAt){s.actualMin=(+s.actualMin||0)+Math.max(1,Math.round((Date.now()-s.startedAt)/6e4));delete s.startedAt}else s.startedAt=Date.now();
+    persist(id,s);render();
+  }
+  else if(act==="del"){if(ui.del===id){ui.del=null;remove(id)}else ui.del=id;render()}
+  else if(act==="close"){clearTimeout(auto);if(S.sessions[ui.edit].status!=="completed"){if(ui.dirty)saveDraft(ui.edit)}else if(ui.dirty&&ui.leave!==ui.edit){ui.leave=ui.edit;$("#err").textContent="You have unsaved changes. Tap Back again to discard them.";return}ui.leave=null;ui.edit=null;render()}
+  else if(act==="draft"){clearTimeout(auto);saveDraft(ui.edit);toast("Draft saved")}
+  else if(act==="complete"){
+    clearTimeout(auto);const d=cleaned(),p=problems(d);
+    if(p.length){$("#err").textContent="Still needed: "+p.join("; ")+".";return}
+    d.status="completed";const k=ui.edit;S.sessions[k]=d;persist(k,d);ui.edit=null;render();scrollTo(0,0);toast("Session completed. Streak: "+streak()+" day(s).");
+  }
+  else if(act==="more"){const l=b.dataset.list;ui.draft[l].push(l==="vocab"?{word:""}:l==="grammar"?{kind:GKINDS[0],text:""}:{text:"",tag:"Grammar"});render()}
+  else if(act==="rm"){ui.draft[b.dataset.list].splice(i,1);autosave();render()}
+  else if(act==="use"){ui.pre=recommend(S.settings.minutes)[i];render();scrollTo(0,0);toast("Form filled. Adjust it, then set the goal.")}
+  else if(act==="cat"){ui.cat=b.dataset.c;ui.q="";render()}
+  else if(act==="reveal"){ui.show.a=true;render()}
+  else if(act==="got"||act==="forgot"){
+    const c=due()[0];if(!c)return;const s=S.sessions[c.s.id],r=s[c.key][c.i];
+    const lv=act==="got"?(r.level||0)+1:0;r.level=lv;r.next=add(today(),act==="got"?STEPS[Math.min(lv,4)]:1);
+    persist(c.s.id,s);ui.show.a=false;render();
+  }
+  else if(act==="week"){ui.week=add(ui.week,+b.dataset.n);render()}
+  else if(act==="copy"){
+    const w=weekData(),text="IELTS weekly review "+w.a+" to "+w.b+"\n\n"+w.sections.map(([h,l])=>h+"\n"+(l.length?l.map(x=>"- "+x).join("\n"):"- Nothing recorded")).join("\n\n");
+    try{await navigator.clipboard.writeText(text);toast("Report copied")}catch(_){toast("Copy was blocked. Select the text instead.")}
+  }
+  else if(act==="backup"){try{await downloads.save({filename:"ielts-backup-"+today()+".json",data:JSON.stringify(S,null,2)})}catch(_){toast("Download did not happen.")}}
+  else if(act==="ics"){
+    const stamp=today().replace(/-/g,"");
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//IELTS Tracker//EN","BEGIN:VEVENT","UID:ielts-daily-reminder","DTSTAMP:"+stamp+"T000000Z","DTSTART:"+stamp+"T200000","DURATION:PT10M","RRULE:FREQ=DAILY","SUMMARY:IELTS: set today's goal","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Set today's IELTS goal","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+    try{await downloads.save({filename:"ielts-reminder.ics",data:ics})}catch(_){toast("Calendar file unavailable here. Add a daily 20:00 event manually.")}
+  }
+  else if(act==="fill"){
+    const v=ui.draft.vocab[i],k=ui.edit;
+    if(!(v.word||"").trim()){toast("Type the word first.");return}
+    b.disabled=true;b.textContent="Filling…";
+    try{
+      const r=await sample.json("You help a Vietnamese IELTS learner. For the word or phrase below, return only JSON with string keys vi (Vietnamese meaning that fits the example sentence), def (short English definition), syn (synonyms and related words, comma separated), colloc (common collocations, comma separated), example (natural IELTS-style sentence).\nWord: "+v.word+"\nExample sentence from the learner (context, may be empty): "+(v.example||""));
+      if(ui.edit!==k||!ui.draft.vocab.includes(v))return;
+      for(const key of["vi","def","syn","colloc","example"])if(!(v[key]||"").trim()&&typeof r[key]==="string")v[key]=r[key];
+      autosave();render();toast("Filled. Check the meaning fits your context.");
+    }catch(_){toast("Claude couldn't fill this now.");b.disabled=false;b.textContent="Fill empty fields with Claude"}
+  }
+  else if(act==="coach"){
+    ui.aiBusy=true;ui.ai="";render();
+    const hist=done().slice(0,15).map(s=>({date:s.date,skill:s.skill,min:s.actualMin,studied:s.studied,difficult:s.difficult,improve:s.improve,mistakes:s.mistakes.map(m=>m.tag+": "+m.text)}));
+    try{
+      const r=await sample("You are an IELTS study coach. Today is "+today()+". Target band "+S.settings.target+", available time "+S.settings.minutes+" minutes"+(S.settings.exam?", exam date "+S.settings.exam:"")+". Speaking methods the learner uses: 5W1H and Contrasting Ideas; Part 1 answers of 3-4 sentences. Recommend the next session in plain text without markdown, under 150 words: skill, specific exercise, duration, expected outcome, and why based on the history. Items due for review: "+due().length+". History (newest first, JSON): "+JSON.stringify(hist),{cache:false,onText:({text})=>{ui.ai=text;const a=$("#ai");if(a)a.textContent=text}});
+      ui.ai=r.text;
+    }catch(_){ui.ai="Claude isn't available right now. The recommendations above still work."}
+    ui.aiBusy=false;if(!ui.edit)render();
+  }
+});
+addEventListener("hashchange",()=>{if(ui.edit){if(S.sessions[ui.edit].status!=="completed"&&ui.dirty){clearTimeout(auto);saveDraft(ui.edit)}ui.edit=null}ui.show={};render()});
+render();load();
+</script>
+</body>
+</html>
