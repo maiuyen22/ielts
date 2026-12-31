@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IELTS Learning Tracker</title>
+<meta name="claude:search" content="Sổ theo dõi học IELTS nhiều người dùng. Mỗi người tự đặt tên và band mục tiêu, lập mục tiêu học mỗi ngày, ghi nhật ký học, xem biểu đồ tiến độ, kho từ vựng và ngữ pháp, báo cáo tuần và bộ quy tắc kỷ luật tự phạt. Giống một study planner hoặc habit tracker cho người luyện thi IELTS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one-column workspace, sticky tab bar, goal card first. Teal accent on cool paper. */
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#101a2b; --mute:#5a6678; --line:#dde3ea;
+  --accent:#0b6e7a; --accent-ink:#ffffff; --accent-soft:#dff1f3;
+  --good:#1f8a4c; --warn:#a56a0c; --bad:#c23b3b; --planned:#c3ccd8;
+  --display:"Bricolage Grotesque","Be Vietnam Pro",system-ui,sans-serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141d; --surface:#151d29; --ink:#e8edf4; --mute:#93a1b4; --line:#263244;
+  --accent:#4cc3cf; --accent-ink:#06222a; --accent-soft:#12323a;
+  --good:#4cc78a; --warn:#e0a94a; --bad:#ef7a7a; --planned:#3a4a5f; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e141d; --surface:#151d29; --ink:#e8edf4; --mute:#93a1b4; --line:#263244;
+  --accent:#4cc3cf; --accent-ink:#06222a; --accent-soft:#12323a;
+  --good:#4cc78a; --warn:#e0a94a; --bad:#ef7a7a; --planned:#3a4a5f; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.2}
+h2{font-size:20px} h3{font-size:16px}
+p{margin:0}
+.brand{font:700 15px var(--display);letter-spacing:.01em}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 64px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:4px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{appearance:none;border:0;background:transparent;color:var(--mute);font:500 14px var(--body);padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.tab .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.grid3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.mute{color:var(--mute)} .small{font-size:12px}
+.goal{border-color:var(--accent);background:linear-gradient(0deg,var(--accent-soft),var(--accent-soft)),var(--surface)}
+.goal h2{font-size:26px}
+.eyebrow{font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>label,.lab{font-size:12px;font-weight:600;color:var(--mute)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px}
+input[type=checkbox],input[type=radio]{width:auto}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--body);padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.bad{color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
+.chip.warn{background:color-mix(in srgb,var(--warn) 16%,var(--surface));color:var(--warn)}
+.chip.bad{background:color-mix(in srgb,var(--bad) 14%,var(--surface));color:var(--bad)}
+.chip.good{background:color-mix(in srgb,var(--good) 15%,var(--surface));color:var(--good)}
+.banner{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--surface));border-radius:12px;padding:12px 16px}
+.banner.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface))}
+.banner.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
+.stat{display:flex;flex-direction:column;gap:2px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.stat b{font:700 26px var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.task{display:flex;gap:8px;align-items:center}
+.task input[type=text]{flex:1}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.two{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.bars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;align-items:end}
+.bcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.bpair{height:140px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,transparent 0 34px,var(--line) 34px 35px)}
+.bp,.ba{width:38%;max-width:22px;border-radius:3px 3px 0 0;min-height:0}
+.bp{background:var(--planned)} .ba{background:var(--accent)}
+.bl{font-size:11px;color:var(--mute);white-space:nowrap} .bv{font-size:11px;font-variant-numeric:tabular-nums;height:15px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.hc{aspect-ratio:1;border-radius:5px;font-size:10px;color:var(--mute);padding:3px;background:var(--bg);border:1px solid var(--line)}
+.hc.l1{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.hc.l2{background:color-mix(in srgb,var(--accent) 45%,var(--surface))}
+.hc.l3{background:color-mix(in srgb,var(--accent) 70%,var(--surface));color:var(--accent-ink)}
+.hc.l4{background:var(--accent);color:var(--accent-ink)}
+.hc.e{border:0;background:transparent}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent)}
+.rule{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0}
+.rule .no{font:700 16px var(--display);color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--surface);color:var(--mute);padding:6px 10px;font:500 12px var(--body);cursor:pointer}
+.seg button[aria-pressed="true"].ok{background:var(--good);color:#fff}
+.seg button[aria-pressed="true"].no{background:var(--bad);color:#fff}
+.kb{display:flex;flex-direction:column;gap:2px}
+.kb dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kb dt{color:var(--mute)} .kb dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cat{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 12px;font:500 13px var(--body);cursor:pointer}
+.cat[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rec{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.board{width:100%;border-collapse:collapse}
+.board th,.board td{padding:8px 6px;text-align:left;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.board th{font-size:12px;color:var(--mute);border-top:0}
+.board tr.me td{background:var(--accent-soft)}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:20}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec>h3{padding-bottom:6px;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:no-preference){.tab,.btn{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap" style="padding-top:12px"><span class="brand">IELTS Learning Tracker</span></div>
+<div class="wrap">
+  <div id="nav"></div>
+  <main id="app"><p class="mute">Đang tải dữ liệu của bạn…</p></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* Chạy độc lập (GitHub Pages): lưu dữ liệu trong localStorage của trình duyệt. */
+if(!window.claude){(function(){
+  const P='ielts:',L=[];
+  const keys=c=>Object.keys(localStorage).filter(k=>k.startsWith(P+c+'/')&&!k.slice(P.length+c.length+1).includes('/'));
+  const snap=c=>({docs:keys(c).map(k=>({id:k.slice(P.length+c.length+1),data:()=>JSON.parse(localStorage.getItem(k))}))});
+  const fire=()=>L.forEach(l=>l.cb(snap(l.c)));
+  const db={
+    collection:c=>({onSnapshot(cb){L.push({c,cb});setTimeout(()=>cb(snap(c)),0);return()=>{}}}),
+    doc:p=>({async set(d){localStorage.setItem(P+p,JSON.stringify(d));fire()},async delete(){localStorage.removeItem(P+p);fire()}})
+  };
+  const user={id:async()=>'local',isOwner:async()=>true};
+  window.claude={use:async n=>n==='db'?db:n==='user'?user:null};
+})()}
+</script>
+<script>
+"use strict";
+/* ---------- constants ---------- */
+const SK=['Listening','Reading','Writing','Speaking','Vocabulary & Grammar'];
+const VG='Vocabulary & Grammar';
+const SKV={Listening:'Nghe',Reading:'Đọc',Writing:'Viết',Speaking:'Nói','Vocabulary & Grammar':'Từ vựng & Ngữ pháp'};
+const TABS=[['today','Hôm nay'],['progress','Tiến độ'],['bank','Kho kiến thức'],['week','Báo cáo tuần'],['rules','Kỷ luật'],['community','Cộng đồng'],['profile','Hồ sơ & mục tiêu']];
+const GTYPES={rule:'Quy tắc ngữ pháp',struct:'Cấu trúc câu',speak:'Cách nói (Speaking)',write:'Cách viết (Writing)'};
+const CATS=[['vocab','Từ vựng'],['col','Collocation'],['gram','Ngữ pháp'],['struct','Cấu trúc câu'],['speak','Cách nói'],['write','Cách viết'],['err','Lỗi hay gặp']];
+const INTERVALS=[1,3,7,14,30];
+const RULES=[
+ ['Không làm hết bài','Không được đi ngủ'],
+ ['Quên công thức','Tự chép phạt 50 lần'],
+ ['Lướt MXH quá 1 tiếng/ngày','Hôm sau không được dùng MXH'],
+ ['Nhìn đề không biết khó hay dễ','Tìm bằng được cách làm trong 24 giờ'],
+ ['Sai nhiều nhưng không chịu soi lại lỗi','Tự chấm và ghi lại toàn bộ lỗi trước khi sang đề mới'],
+ ['Lười luyện nói/nghe đều','Thu âm hoặc shadowing tối thiểu 15 phút mỗi ngày'],
+ ['Học tủ, chép vẹt, không hiểu ngữ cảnh','Đặt lại câu ví dụ mới cho tới khi dùng đúng'],
+ ['Bỏ dở giữa chừng vì thấy nản','Làm tiếp ít nhất một đoạn ngắn rồi mới được nghỉ'],
+ ['Trì hoãn sang ngày mai không lý do','Cắt hết thời gian giải trí của buổi tối hôm đó'],
+ ['Ngày không làm nổi một đề bất kỳ','Mai dậy sớm hơn ít nhất 2 giờ để làm bù']
+];
+const TASKS={
+ Listening:['Làm 1 section có bấm giờ','Tự chấm, gạch chân từng câu sai','Nghe lại đoạn sai và chép 5 câu transcript'],
+ Reading:['Làm 1 passage trong 20 phút','Tự chấm, ghi lý do sai từng câu','Tìm và ghi 10 từ mới cùng ngữ cảnh'],
+ Writing:['Viết bài có bấm giờ','Tự soi lỗi theo 4 tiêu chí chấm','Viết lại 1 đoạn đã sửa'],
+ Speaking:['Thu âm câu trả lời','Nghe lại, ghi lỗi phát âm và ngữ pháp','Thu âm lại bản tốt hơn'],
+ [VG]:['Ôn các từ đến hạn','Đặt câu ví dụ mới cho từng từ','Dùng 3 từ vào một đoạn Writing hoặc Speaking']
+};
+const POOL={
+ Listening:[['Section 1–2: form completion, map labelling','Bắt đúng số, tên, địa chỉ'],['Section 3: multiple choice có distractor','Nhận ra bẫy đổi ý của người nói'],['Section 4: note completion bài giảng','Đoán từ khoá trước khi nghe'],['Dictation 10 phút + shadowing','Tai quen nối âm và trọng âm'],['Matching và plan/map labelling','Theo kịp chỉ dẫn vị trí']],
+ Reading:[['True/False/Not Given','Phân biệt False với Not Given'],['Matching headings','Nắm ý chính từng đoạn'],['Summary/sentence completion','Tìm từ khoá và paraphrase nhanh'],['Matching information','Định vị thông tin theo đoạn'],['Đọc nhanh 1 passage 20 phút','Giữ tốc độ và độ chính xác']],
+ Writing:[['Task 1: overview và key features','Viết overview rõ, chọn đúng số liệu'],['Task 2: introduction và thesis','Paraphrase đề và nêu quan điểm rõ'],['Task 2: body paragraph (PEEL)','Phát triển ý có ví dụ cụ thể'],['Task 1: ngôn ngữ so sánh','Dùng đa dạng cấu trúc so sánh'],['Viết lại bài cũ, sửa mọi lỗi đã ghi','Không lặp lại lỗi cũ']],
+ Speaking:[['Part 1: 10 câu chủ đề quen thuộc','Trả lời tự nhiên, mở rộng 2–3 câu'],['Part 2: cue card 2 phút','Nói liền mạch đủ 2 phút'],['Part 3: câu hỏi trừu tượng','Lập luận và đưa ví dụ'],['Shadowing 15 phút','Ngữ điệu và nối âm tự nhiên'],['Paraphrase và thay filler words','Giảm ngập ngừng']],
+ [VG]:[['Ôn từ vựng đến hạn, đặt câu mới','Dùng đúng từ trong ngữ cảnh'],['15 từ chủ đề (giáo dục, môi trường, công nghệ) kèm collocation','Có sẵn từ cho Writing/Speaking'],['Câu phức: mệnh đề quan hệ, câu điều kiện','Viết câu phức không lỗi'],['Synonym và paraphrase','Tránh lặp từ'],['Từ nối và cohesion','Bài viết mạch lạc']]
+};
+const DOW=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+const WD=['T2','T3','T4','T5','T6','T7','CN'];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pdate(s);d.setDate(d.getDate()+n);return ymd(d)};
+const monOf=s=>{const d=pdate(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
+const today=()=>ymd(new Date());
+const diff=(a,b)=>Math.round((pdate(a)-pdate(b))/864e5);
+const hrs=m=>(m/60).toFixed(1);
+const dur=m=>{m=Math.round(m||0);const h=Math.floor(m/60);return h?h+' giờ'+(m%60?' '+m%60+' phút':''):m+' phút'};
+const vdate=s=>{const d=pdate(s);return DOW[d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1)};
+const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const list=t=>String(t||'').split(/[,\n;]/).map(x=>x.trim()).filter(Boolean);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const bandOpts=(sel,from=3)=>{let o='';for(let b=from;b<=9;b+=.5)o+=`<option value="${b}"${+sel===b?' selected':''}>${b.toFixed(1)}</option>`;return o};
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+
+/* ---------- state ---------- */
+const S={tab:'today',date:today(),profile:null,days:{},draft:null,board:[],loaded:false,dirty:new Set(),ver:{},timers:{},kbCat:'vocab',kbQ:'',kbDue:false,weekStart:monOf(today()),err:'',uid:null,stale:false};
+let db=null,user=null;
+
+const blankDay=date=>({date,plan:{min:'',skill:'',obj:'',tasks:[{t:'',d:false}],set:false},log:{min:'',skill:'',studied:'',completed:'',difficult:'',mistakes:'',vocab:[],grammar:[],take:['','',''],remember:'',improve:''},done:false,rules:{}});
+function ensureDay(date){
+  let d=S.days[date];
+  if(!d){d=S.days[date]=blankDay(date)}
+  const b=blankDay(date);
+  d.plan=Object.assign(b.plan,d.plan||{});d.log=Object.assign(b.log,d.log||{});d.rules=d.rules||{};
+  if(!Array.isArray(d.plan.tasks)||!d.plan.tasks.length)d.plan.tasks=[{t:'',d:false}];
+  ['vocab','grammar'].forEach(k=>{if(!Array.isArray(d.log[k]))d.log[k]=[]});
+  if(!Array.isArray(d.log.take))d.log.take=['','',''];
+  return d;
+}
+const defaultProfile=()=>({name:'',target:7.5,cur:{L:5,R:5,W:5,S:5},exam:'',dailyMin:90,share:false,custom:[]});
+const allDays=()=>Object.values(S.days).filter(d=>d&&d.date);
+const mins=d=>+(d.log&&d.log.min)||0;
+const skillOf=d=>(d.log&&d.log.skill)||(d.plan&&d.plan.skill)||'';
+
+/* ---------- persistence ---------- */
+const docPath=id=>'data/users/'+S.uid+'/'+id;
+function queue(id,get){
+  S.dirty.add(id);S.ver[id]=(S.ver[id]||0)+1;const v=S.ver[id];
+  clearTimeout(S.timers[id]);
+  S.timers[id]=setTimeout(async()=>{
+    try{await db.doc(docPath(id)).set(JSON.parse(JSON.stringify(get())));}
+    catch(e){toast('Chưa lưu được. Hãy thử lại.')}
+    if(S.ver[id]===v)S.dirty.delete(id);
+    syncBoard();
+  },500);
+}
+const saveDay=date=>queue('d-'+date,()=>S.days[date]);
+const saveProfile=()=>queue('profile',()=>S.profile);
+let boardT;
+function syncBoard(){
+  clearTimeout(boardT);
+  boardT=setTimeout(async()=>{
+    if(!db||!S.profile)return;
+    try{
+      const ref=db.doc('board/'+S.uid);
+      if(S.profile.share){const st=stats();await ref.set({name:S.profile.name,target:S.profile.target,streak:st.streak,weekMin:st.weekMin,totalMin:st.total,days:st.days,at:Date.now()})}
+      else await ref.delete();
+    }catch(e){}
+  },1500);
+}
+
+/* ---------- derived data ---------- */
+function streak(){
+  const T=today();let c=0,d=T;
+  if(!(S.days[T]&&S.days[T].done))d=addD(T,-1);
+  while(S.days[d]&&S.days[d].done){c++;d=addD(d,-1)}
+  return c;
+}
+function stats(){
+  const T=today(),wk=monOf(T),mo=T.slice(0,7);
+  const ds=allDays(),study=ds.filter(d=>mins(d)>0);
+  const total=sum(study.map(mins));
+  const planned=ds.filter(d=>d.plan&&d.plan.set&&(d.date<T||d.done));
+  const bySkill={};SK.forEach(s=>bySkill[s]={min:0,n:0});
+  study.forEach(d=>{const s=skillOf(d);if(bySkill[s]){bySkill[s].min+=mins(d);bySkill[s].n++}});
+  return{total,days:study.length,avg:study.length?total/study.length:0,
+    weekMin:sum(study.filter(d=>d.date>=wk).map(mins)),
+    monthMin:sum(study.filter(d=>d.date.slice(0,7)===mo).map(mins)),
+    rate:planned.length?Math.round(planned.filter(d=>d.done).length/planned.length*100):null,
+    planCount:planned.length,streak:streak(),bySkill};
+}
+function kb(){
+  const out=[];
+  for(const d of allDays()){
+    const l=d.log||{};
+    (l.vocab||[]).forEach((v,i)=>{if(!v||!v.w)return;out.push({cat:'vocab',d:d.date,i,k:'vocab',o:v});list(v.col).forEach(c=>out.push({cat:'col',d:d.date,i,k:'vocab',o:v,c}))});
+    (l.grammar||[]).forEach((g,i)=>{if(!g||!g.t)return;out.push({cat:{rule:'gram',struct:'struct',speak:'speak',write:'write'}[g.type||'rule']||'gram',d:d.date,i,k:'gram',o:g})});
+    lines(l.mistakes).forEach(m=>out.push({cat:'err',d:d.date,m,sk:skillOf(d)}));
+  }
+  return out;
+}
+const isDue=it=>it.k&&it.cat!=='col'&&((it.o.rv?it.o.rv.next:addD(it.d,1))<=today());
+function recs(){
+  const p=S.profile,T=today(),ds=allDays();
+  const g={Listening:p.target-p.cur.L,Reading:p.target-p.cur.R,Writing:p.target-p.cur.W,Speaking:p.target-p.cur.S};
+  g[VG]=((p.target-p.cur.W)+(p.target-p.cur.S))/2*.8;
+  const due=kb().filter(isDue).filter(x=>x.cat==='vocab'||x.cat==='gram').length;
+  const rows=SK.map(s=>{
+    const mine=ds.filter(d=>mins(d)>0&&skillOf(d)===s);
+    const last=mine.map(d=>d.date).sort().pop();
+    const since=last?Math.min(14,diff(T,last)):14;
+    const mist=sum(ds.filter(d=>skillOf(d)===s&&diff(T,d.date)<=14&&diff(T,d.date)>=0).map(d=>lines(d.log&&d.log.mistakes).length));
+    const gap=Math.max(0,g[s]);
+    const score=gap*3+since*.6+mist*.8+(s===VG?Math.min(due,10)*.4:0);
+    const why=[];
+    if(gap>0)why.push('còn cách mục tiêu '+gap.toFixed(1)+' band');
+    why.push(last?(since===0?'vừa luyện hôm nay':since+' ngày chưa luyện'):'chưa luyện lần nào');
+    if(mist)why.push(mist+' lỗi ghi nhận 14 ngày qua');
+    if(s===VG&&due)why.push(due+' mục cần ôn');
+    const pool=POOL[s],t=pool[mine.length%pool.length];
+    return{s,score,why:why.join(' · '),topic:t[0],out:t[1]};
+  }).sort((a,b)=>b.score-a.score);
+  const avail=Math.max(20,+p.dailyMin||60);
+  const split=avail<60?[.6,.4]:[.5,.3,.2];
+  return split.map((f,i)=>Object.assign(rows[i],{min:Math.max(15,Math.round(avail*f/5)*5)}));
+}
+function pendingPenalties(){
+  const T=today(),out=[];
+  for(let k=0;k<7;k++){
+    const dt=addD(T,-k),d=S.days[dt];if(!d)continue;
+    for(const[id,r]of Object.entries(d.rules||{}))if(r&&r.s==='bad'&&!r.paid)out.push({date:dt,id});
+  }
+  return out;
+}
+const allRules=()=>RULES.concat((S.profile.custom||[]).map(c=>[c.t,c.p]));
+
+/* ---------- rendering ---------- */
+function render(){
+  S.stale=false;
+  if(S.err){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="banner bad"><b>${esc(S.err)}</b></div>`;return}
+  if(!S.loaded){return}
+  if(!S.profile&&S.tab!=='profile')S.tab='profile';
+  if(!S.profile&&!S.draft)S.draft=defaultProfile();
+  const pend=S.profile?pendingPenalties().length:0;
+  $('#nav').innerHTML=`<nav class="tabs" aria-label="Điều hướng">`+TABS.map(([id,l])=>{
+    const n=id==='rules'&&pend?`<span class="n">${pend}</span>`:'';
+    return `<button class="tab" data-a="tab" data-i="${id}"${S.tab===id?' aria-current="page"':''}>${l}${n}</button>`}).join('')+`</nav>`;
+  const v={today:viewToday,progress:viewProgress,bank:viewBank,week:viewWeek,rules:viewRules,community:viewCommunity,profile:viewProfile}[S.tab];
+  $('#app').innerHTML=v();
+}
+function field(label,html,cls=''){return `<div class="field ${cls}"><label>${label}</label>${html}</div>`}
+const inp=(path,val,extra='')=>`<input data-f="${path}" value="${esc(val)}" ${extra}>`;
+const area=(path,val,ph='',rows=3)=>`<textarea data-f="${path}" rows="${rows}" placeholder="${esc(ph)}">${esc(val)}</textarea>`;
+const skillSel=(path,val)=>`<select data-f="${path}"><option value="">Chọn kỹ năng</option>${SK.map(s=>`<option value="${esc(s)}"${val===s?' selected':''}>${SKV[s]} (${s})</option>`).join('')}</select>`;
+
+function viewToday(){
+  const date=S.date,d=ensureDay(date),isT=date===today(),p=S.profile;
+  const head=`<div class="row between" style="margin-bottom:16px">
+    <div><div class="eyebrow">${isT?'Hôm nay':'Ngày đã chọn'}</div><h2>${vdate(date)}</h2></div>
+    <div class="row"><button class="btn sm" data-a="day" data-i="-1" aria-label="Ngày trước">‹</button>
+    <input type="date" id="pick-date" data-ch="date" value="${date}" style="width:auto" aria-label="Chọn ngày">
+    <button class="btn sm" data-a="day" data-i="1" aria-label="Ngày sau">›</button>
+    ${isT?'':'<button class="btn sm" data-a="day" data-i="0">Về hôm nay</button>'}</div></div>`;
+  const dl=p.exam?diff(p.exam,today()):null;
+  const target=`<div class="row mute small" style="margin-bottom:14px"><span class="chip">Mục tiêu ${(+p.target).toFixed(1)}</span><span>${esc(p.name)}</span>${dl!=null&&dl>=0?`<span>· còn ${dl} ngày đến kỳ thi</span>`:''}<span>· chuỗi ${streak()} ngày</span></div>`;
+  let body='';
+  if(!d.plan.set){
+    const rs=recs();
+    body=(isT?`<div class="banner" style="margin-bottom:16px"><b>Bạn chưa đặt mục tiêu học hôm nay.</b> Chốt mục tiêu trước khi bắt đầu học.</div>`:'')+
+    `<div class="stack"><section class="card"><div class="eyebrow">Gợi ý theo lịch sử học và mục tiêu ${(+p.target).toFixed(1)}</div>
+      <div class="grid" style="margin-top:12px">${rs.map((r,i)=>`<div class="rec"><span class="chip" style="align-self:flex-start">${SKV[r.s]} · ${r.min} phút</span><b>${esc(r.topic)}</b><span class="small">Kết quả mong đợi: ${esc(r.out)}</span><span class="small mute">${esc(r.why)}</span><button class="btn sm" data-a="userec" data-i="${i}" style="align-self:flex-start">Dùng gợi ý này</button></div>`).join('')}</div></section>
+      <section class="card sec"><h3>Mục tiêu học hôm nay</h3>
+      <div class="two">${field('Thời lượng dự kiến (phút)',inp('d.plan.min',d.plan.min,'type="number" min="5" step="5" inputmode="numeric" placeholder="60"'))}${field('Kỹ năng IELTS',skillSel('d.plan.skill',d.plan.skill))}</div>
+      ${field('Mục tiêu học cụ thể',area('d.plan.obj',d.plan.obj,'Ví dụ: làm đúng ít nhất 7/10 câu True/False/Not Given'))}
+      <div class="field"><span class="lab">Việc sẽ làm</span><div class="stack" style="gap:8px">${d.plan.tasks.map((t,i)=>taskRow(t,i,false)).join('')}</div><button class="btn sm" data-a="addtask" style="align-self:flex-start;margin-top:6px">Thêm việc</button></div>
+      <button class="btn pri" data-a="setplan" style="align-self:flex-start">Chốt mục tiêu hôm nay</button></section></div>`;
+  }else{
+    const done=d.plan.tasks.filter(t=>t.d).length,tot=d.plan.tasks.filter(t=>t.t).length;
+    const actual=mins(d),planM=+d.plan.min||0;
+    body=`<div class="stack"><section class="card goal"><div class="eyebrow">Mục tiêu hôm nay</div>
+      <h2 style="margin:6px 0 8px">${esc(d.plan.obj)}</h2>
+      <div class="row" style="margin-bottom:12px"><span class="chip">${SKV[d.plan.skill]||esc(d.plan.skill)}</span><span class="chip">${planM} phút dự kiến</span><span class="chip ${d.done?'good':'warn'}">${d.done?'Đã hoàn thành':'Chưa hoàn thành'}</span></div>
+      <div class="stack" style="gap:8px">${d.plan.tasks.map((t,i)=>taskRow(t,i,true)).join('')}</div>
+      <div class="row between" style="margin-top:14px"><span class="small mute">${done}/${tot} việc xong · ${dur(actual)} / ${dur(planM)}</span>
+      <div class="row">${d.checkin?`<span class="chip good">Check-in ${esc(d.checkin)}</span>`:`<button class="btn sm" data-a="checkin">Check-in bắt đầu học</button>`}
+      <span class="small mute">Cộng nhanh:</span>${[15,30,45].map(n=>`<button class="btn sm" data-a="addmin" data-i="${n}">+${n}</button>`).join('')}</div></div>
+      <div class="meter" style="margin-top:10px"><i style="width:${Math.min(100,planM?actual/planM*100:0)}%"></i></div>
+      <button class="btn sm" data-a="editplan" style="margin-top:12px">Sửa mục tiêu</button></section>
+      ${journal(d)}</div>`;
+  }
+  return head+target+body;
+}
+function taskRow(t,i,withCheck){
+  return `<div class="task">${withCheck?`<input type="checkbox" data-f="d.plan.tasks.${i}.d"${t.d?' checked':''} aria-label="Đã xong">`:''}<input type="text" data-f="d.plan.tasks.${i}.t" value="${esc(t.t)}" placeholder="Việc cần làm"><button class="btn sm bad" data-a="rmtask" data-i="${i}" aria-label="Xoá việc">✕</button></div>`;
+}
+function journal(d){
+  const l=d.log;
+  const A=`<section class="card sec"><h3>A. Tóm tắt buổi học</h3>
+    <div class="two">${field('Thời gian học thực tế (phút)',inp('d.log.min',l.min,'type="number" min="0" step="5" inputmode="numeric"'))}${field('Kỹ năng đã học',skillSel('d.log.skill',l.skill||d.plan.skill))}</div>
+    ${field('Hôm nay mình học gì?',area('d.log.studied',l.studied))}
+    ${field('Mình đã hoàn thành được gì?',area('d.log.completed',l.completed))}
+    <div class="two">${field('Điều mình thấy khó',area('d.log.difficult',l.difficult))}${field('Lỗi đã mắc (mỗi dòng một lỗi)',area('d.log.mistakes',l.mistakes,'Ví dụ: quên "s" ở động từ ngôi thứ ba'))}</div></section>`;
+  const B=`<section class="card sec"><h3>B. Từ vựng mới</h3>${l.vocab.map((v,i)=>`<div class="item">
+    <div class="two">${field('Từ / cụm từ',inp(`d.log.vocab.${i}.w`,v.w))}${field('Nghĩa tiếng Việt (theo ngữ cảnh)',inp(`d.log.vocab.${i}.vi`,v.vi))}</div>
+    ${field('Định nghĩa tiếng Anh (không bắt buộc)',inp(`d.log.vocab.${i}.def`,v.def))}
+    <div class="two">${field('Từ đồng nghĩa, từ liên quan',inp(`d.log.vocab.${i}.syn`,v.syn))}${field('Collocation (cách nhau bằng dấu phẩy)',inp(`d.log.vocab.${i}.col`,v.col))}</div>
+    ${field('Câu ví dụ của riêng bạn',inp(`d.log.vocab.${i}.ex`,v.ex))}
+    <button class="btn sm bad" data-a="rmvocab" data-i="${i}" style="align-self:flex-start">Xoá từ</button></div>`).join('')}
+    <button class="btn sm" data-a="addvocab" style="align-self:flex-start">Thêm từ vựng</button></section>`;
+  const C=`<section class="card sec"><h3>C. Ngữ pháp và cấu trúc câu</h3>${l.grammar.map((g,i)=>`<div class="item">
+    <div class="two">${field('Loại',`<select data-f="d.log.grammar.${i}.type">${Object.entries(GTYPES).map(([k,v])=>`<option value="${k}"${(g.type||'rule')===k?' selected':''}>${v}</option>`).join('')}</select>`)}${field('Nội dung',inp(`d.log.grammar.${i}.t`,g.t))}</div>
+    <div class="two">${field('Câu ví dụ',inp(`d.log.grammar.${i}.ex`,g.ex))}${field('Áp dụng vào Writing/Speaking thế nào?',inp(`d.log.grammar.${i}.use`,g.use))}</div>
+    <button class="btn sm bad" data-a="rmgram" data-i="${i}" style="align-self:flex-start">Xoá mục</button></div>`).join('')}
+    <button class="btn sm" data-a="addgram" style="align-self:flex-start">Thêm ngữ pháp / cấu trúc</button></section>`;
+  const D=`<section class="card sec"><h3>D. Điều rút ra hôm nay</h3>
+    <div class="field"><span class="lab">3–5 điều quan trọng đã học</span><div class="stack" style="gap:8px">${l.take.map((t,i)=>`<input type="text" data-f="d.log.take.${i}" value="${esc(t)}" placeholder="Điều ${i+1}">`).join('')}</div>${l.take.length<5?`<button class="btn sm" data-a="addtake" style="align-self:flex-start;margin-top:6px">Thêm điều rút ra</button>`:''}</div>
+    <div class="two">${field('Cần ghi nhớ',area('d.log.remember',l.remember))}${field('Cần cải thiện',area('d.log.improve',l.improve))}</div></section>`;
+  const fin=d.done?`<div class="banner good row between"><span><b>Nhật ký đã hoàn thành</b>${d.doneAt?' lúc '+esc(d.doneAt):''}.</span><button class="btn sm" data-a="reopen">Mở lại để sửa</button></div>`
+    :`<div class="row between"><span class="small mute">Cần có thời gian thực tế, phần "học gì" và ít nhất 3 điều rút ra mới hoàn thành được.</span><button class="btn pri" data-a="complete">Hoàn thành buổi học</button></div>`;
+  return A+B+C+D+fin;
+}
+
+function bars(items){
+  const m=Math.max(30,...items.map(i=>Math.max(i.p,i.a)));
+  return `<div class="bars" style="--n:${items.length}">`+items.map(i=>`<div class="bcol"><span class="bv">${i.a?hrs(i.a):''}</span><div class="bpair" title="${esc(i.l)}: dự kiến ${hrs(i.p)} giờ, thực tế ${hrs(i.a)} giờ"><div class="bp" style="height:${i.p/m*100}%"></div><div class="ba" style="height:${i.a/m*100}%"></div></div><span class="bl">${esc(i.l)}</span></div>`).join('')+`</div><div class="legend" style="margin-top:8px"><span><i style="background:var(--planned)"></i>Dự kiến</span><span><i style="background:var(--accent)"></i>Thực tế</span><span>Trục: tối đa ${hrs(m)} giờ</span></div>`;
+}
+const planOf=d=>d&&d.plan&&d.plan.set?(+d.plan.min||0):0;
+function viewProgress(){
+  const st=stats(),T=today(),wk=monOf(T);
+  const week=WD.map((l,i)=>{const dt=addD(wk,i),d=S.days[dt];return{l,p:planOf(d),a:d?mins(d):0}});
+  const w8=[];for(let k=7;k>=0;k--){const s=addD(wk,-7*k),e=addD(s,6);const ds=allDays().filter(d=>d.date>=s&&d.date<=e);w8.push({l:pdate(s).getDate()+'/'+(pdate(s).getMonth()+1),p:sum(ds.map(planOf)),a:sum(ds.map(mins))})}
+  const mo=T.slice(0,7),first=pdate(mo+'-01'),nd=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  let heat='';for(let i=0;i<(first.getDay()+6)%7;i++)heat+='<div class="hc e"></div>';
+  for(let n=1;n<=nd;n++){const dt=mo+'-'+pad(n),m=S.days[dt]?mins(S.days[dt]):0;const lv=!m?0:m<30?1:m<60?2:m<90?3:4;heat+=`<div class="hc l${lv}" title="${n}/${first.getMonth()+1}: ${m} phút">${n}</div>`}
+  const totalSk=sum(SK.map(s=>st.bySkill[s].min))||1;
+  const p=S.profile,avgCur=(p.cur.L+p.cur.R+p.cur.W+p.cur.S)/4;
+  return `<div class="stack"><div class="row between"><h2>Tiến độ</h2><span class="chip">Hiện tại ~${avgCur.toFixed(1)} → mục tiêu ${(+p.target).toFixed(1)}</span></div>
+  <div class="grid3">
+   <div class="stat"><b>${hrs(st.total)}</b><span>Tổng giờ học</span></div>
+   <div class="stat"><b>${st.days}</b><span>Tổng số ngày học</span></div>
+   <div class="stat"><b>${Math.round(st.avg)}</b><span>Phút học trung bình mỗi ngày</span></div>
+   <div class="stat"><b>${hrs(st.weekMin)}</b><span>Giờ học tuần này</span></div>
+   <div class="stat"><b>${hrs(st.monthMin)}</b><span>Giờ học tháng này</span></div>
+   <div class="stat"><b>${st.rate==null?'–':st.rate+'%'}</b><span>Hoàn thành mục tiêu ngày${st.planCount?` (${st.planCount} ngày có kế hoạch)`:''}</span></div>
+   <div class="stat"><b>${st.streak}</b><span>Chuỗi ngày học liên tiếp</span></div></div>
+  <section class="card"><h3 style="margin-bottom:12px">Tuần này: dự kiến và thực tế (giờ)</h3>${bars(week)}</section>
+  <section class="card"><h3 style="margin-bottom:12px">8 tuần gần nhất (giờ mỗi tuần)</h3>${bars(w8)}</section>
+  <div class="grid"><section class="card"><h3 style="margin-bottom:12px">Tháng này</h3><div class="heat">${WD.map(w=>`<div class="small mute" style="text-align:center">${w}</div>`).join('')}${heat}</div><p class="small mute" style="margin-top:8px">Màu đậm hơn là học nhiều hơn: 30, 60 và 90 phút.</p></section>
+  <section class="card"><h3 style="margin-bottom:12px">Tiến độ theo kỹ năng</h3><div class="stack" style="gap:12px">${SK.map(s=>{const b=st.bySkill[s];return `<div><div class="row between small"><span>${SKV[s]}</span><span class="mute">${hrs(b.min)} giờ · ${b.n} buổi</span></div><div class="meter"><i style="width:${b.min/totalSk*100}%"></i></div></div>`}).join('')}</div></section></div></div>`;
+}
+
+function viewBank(){
+  const items=kb(),T=today();
+  const dueN=items.filter(i=>isDue(i)&&(i.cat==='vocab'||i.cat==='gram'||i.cat==='struct'||i.cat==='speak'||i.cat==='write')).length;
+  const q=S.kbQ.toLowerCase();
+  let shown=items.filter(i=>i.cat===S.kbCat);
+  if(S.kbDue)shown=shown.filter(isDue);
+  if(q)shown=shown.filter(i=>JSON.stringify(i.o||i.m||'').toLowerCase().includes(q)||(i.c||'').toLowerCase().includes(q));
+  shown.sort((a,b)=>a.d<b.d?1:-1);
+  const cnt=c=>items.filter(i=>i.cat===c).length;
+  const card=it=>{
+    if(it.cat==='err')return `<div class="card kb"><b>${esc(it.m)}</b><span class="small mute">${vdate(it.d)}${it.sk?' · '+SKV[it.sk]:''}</span></div>`;
+    if(it.cat==='col')return `<div class="card kb"><b>${esc(it.c)}</b><span class="small mute">từ gốc: ${esc(it.o.w)} · ${vdate(it.d)}</span></div>`;
+    const o=it.o,v=it.k==='vocab';
+    const rows=v?[['Nghĩa',o.vi],['Định nghĩa',o.def],['Đồng nghĩa',o.syn],['Collocation',o.col],['Ví dụ',o.ex]]:[['Loại',GTYPES[o.type||'rule']],['Ví dụ',o.ex],['Áp dụng',o.use]];
+    return `<div class="card kb"><div class="row between"><b>${esc(v?o.w:o.t)}</b>${isDue(it)?'<span class="chip warn">Cần ôn</span>':`<span class="chip good">Ôn tiếp ${esc(o.rv?o.rv.next:'')}</span>`}</div>
+      <dl>${rows.filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+      <div class="row between" style="margin-top:8px"><span class="small mute">Học ${vdate(it.d)}</span><div class="row"><button class="btn sm" data-a="rev" data-i="${it.d}|${it.k}|${it.i}|no">Quên</button><button class="btn sm pri" data-a="rev" data-i="${it.d}|${it.k}|${it.i}|ok">Nhớ rồi</button></div></div></div>`;
+  };
+  return `<div class="stack"><div class="row between"><h2>Kho kiến thức</h2><span class="chip ${dueN?'warn':'good'}">${dueN} mục cần ôn hôm nay</span></div>
+  <div class="cats">${CATS.map(([id,l])=>`<button class="cat" data-a="cat" data-i="${id}" aria-pressed="${S.kbCat===id}">${l} (${cnt(id)})</button>`).join('')}</div>
+  <div class="row"><input id="kbq" data-ch="kbq" type="search" placeholder="Tìm trong kho kiến thức" value="${esc(S.kbQ)}" style="flex:1;min-width:200px" aria-label="Tìm kiếm"><label class="row small"><input type="checkbox" data-ch="kbdue"${S.kbDue?' checked':''}> Chỉ mục cần ôn</label></div>
+  <div class="grid">${shown.length?shown.map(card).join(''):'<p class="mute">Chưa có mục nào. Ghi từ vựng, ngữ pháp và lỗi sai trong nhật ký, chúng sẽ tự xuất hiện ở đây.</p>'}</div></div>`;
+}
+
+function weekData(ws){
+  const we=addD(ws,6),ds=allDays().filter(d=>d.date>=ws&&d.date<=we);
+  const study=ds.filter(d=>mins(d)>0);
+  const bySk={};study.forEach(d=>{const s=skillOf(d);if(s)bySk[s]=(bySk[s]||0)+mins(d)});
+  const vocab=[],gram=[],mist=[],hard=[],unf=[];
+  ds.forEach(d=>{(d.log.vocab||[]).forEach(v=>v.w&&vocab.push(v.w));(d.log.grammar||[]).forEach(g=>g.t&&gram.push(g.t));mist.push(...lines(d.log.mistakes));if(d.log.difficult)hard.push(d.log.difficult);
+    if(d.plan.set&&!d.done)unf.push({date:d.date,obj:d.plan.obj,left:d.plan.tasks.filter(t=>t.t&&!t.d).map(t=>t.t)})});
+  const missed=SK.filter(s=>!bySk[s]);
+  return{ws,we,total:sum(study.map(mins)),done:ds.filter(d=>d.done).length,bySk,vocab,gram,mist,hard,unf,missed};
+}
+function viewWeek(){
+  const w=weekData(S.weekStart),ranked=Object.entries(w.bySk).sort((a,b)=>b[1]-a[1]);
+  const r=recs();
+  const rec=r.map(x=>`${SKV[x.s]} ${x.min} phút: ${x.topic}`);
+  if(w.missed.length)rec.push('Bù các kỹ năng tuần này chưa luyện: '+w.missed.map(s=>SKV[s]).join(', '));
+  if(w.unf.length)rec.push('Làm nốt '+w.unf.length+' mục tiêu chưa xong ở dưới');
+  S.report=reportText(w,ranked,rec);
+  const li=a=>a.length?`<ul style="margin:6px 0 0;padding-left:18px">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="mute">Chưa có dữ liệu.</p>';
+  const f=s=>{const t={};s.forEach(x=>t[x]=(t[x]||0)+1);return Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>esc(k)+(n>1?` (×${n})`:''))};
+  return `<div class="stack"><div class="row between"><div><div class="eyebrow">Báo cáo tuần</div><h2>${pdate(w.ws).getDate()}/${pdate(w.ws).getMonth()+1} – ${pdate(w.we).getDate()}/${pdate(w.we).getMonth()+1}</h2></div>
+  <div class="row"><button class="btn sm" data-a="wk" data-i="-7">‹ Tuần trước</button><button class="btn sm" data-a="wk" data-i="7">Tuần sau ›</button><button class="btn sm" data-a="copyreport">Sao chép báo cáo</button></div></div>
+  <div class="grid3"><div class="stat"><b>${hrs(w.total)}</b><span>Tổng giờ học</span></div><div class="stat"><b>${w.done}/7</b><span>Ngày hoàn thành</span></div><div class="stat"><b>${w.vocab.length}</b><span>Từ vựng mới</span></div><div class="stat"><b>${w.gram.length}</b><span>Ngữ pháp, cấu trúc</span></div></div>
+  <div class="grid"><section class="card"><h3>Kỹ năng luyện nhiều nhất</h3>${li(ranked.map(([s,m])=>`${SKV[s]}: ${hrs(m)} giờ`))}</section>
+  <section class="card"><h3>Từ vựng mới</h3>${li(w.vocab.length?[esc(w.vocab.join(', '))]:[])}</section>
+  <section class="card"><h3>Ngữ pháp và cấu trúc tích luỹ</h3>${li(w.gram.map(esc))}</section>
+  <section class="card"><h3>Điểm yếu chính</h3>${li(f(w.mist).concat(w.missed.length?['Chưa luyện: '+w.missed.map(s=>SKV[s]).join(', ')]:[]).concat(w.hard.slice(0,3).map(h=>'Khó: '+esc(h))))}</section>
+  <section class="card"><h3>Mục tiêu chưa hoàn thành</h3>${li(w.unf.map(u=>`${vdate(u.date)}: ${esc(u.obj)}${u.left.length?' (còn: '+esc(u.left.join('; '))+')':''}`))}</section>
+  <section class="card"><h3>Đề xuất cho tuần tới</h3>${li(rec.map(esc))}</section></div></div>`;
+}
+function reportText(w,ranked,rec){
+  return [`BÁO CÁO TUẦN ${w.ws} → ${w.we}`,`Tổng giờ học: ${hrs(w.total)}`,`Ngày hoàn thành: ${w.done}/7`,`Kỹ năng luyện nhiều: ${ranked.map(([s,m])=>SKV[s]+' '+hrs(m)+'h').join(', ')||'–'}`,`Từ vựng mới (${w.vocab.length}): ${w.vocab.join(', ')||'–'}`,`Ngữ pháp/cấu trúc (${w.gram.length}): ${w.gram.join('; ')||'–'}`,`Điểm yếu: ${w.mist.slice(0,6).join('; ')||'–'}`,`Mục tiêu chưa xong: ${w.unf.map(u=>u.date+' '+u.obj).join('; ')||'không'}`,`Tuần tới: ${rec.join(' | ')}`].join('\n');
+}
+
+function viewRules(){
+  const T=today(),d=ensureDay(T),rules=allRules(),pend=pendingPenalties(),hints=[];
+  const y=S.days[addD(T,-1)];
+  if(y&&y.plan.set&&!y.done)hints.push({r:8,t:'Hôm qua bạn có kế hoạch nhưng chưa hoàn thành nhật ký. Nếu là trì hoãn không lý do: '+RULES[8][1]+'.'});
+  if(!y||mins(y)===0)hints.push({r:9,t:'Hôm qua chưa ghi nhận buổi học nào. '+RULES[9][1]+'.'});
+  const rr=(id,r)=>{const st=(d.rules[id]||{}).s;return `<div class="rule"><span class="no">${+id.replace('c','')+(id[0]==='c'?RULES.length+1:1)}</span><div><b>${esc(r[0])}</b><div class="mute">→ ${esc(r[1])}</div></div>
+   <div class="seg"><button class="ok" data-a="rule" data-i="${id}|ok" aria-pressed="${st==='ok'}">Giữ được</button><button class="no" data-a="rule" data-i="${id}|bad" aria-pressed="${st==='bad'}">Vi phạm</button></div></div>`};
+  return `<div class="stack"><div><h2>Kỷ luật tự phạt</h2><p class="mute">Mỗi tối đánh dấu từng quy tắc. Vi phạm thì hình phạt hiện bên dưới cho đến khi bạn làm xong.</p></div>
+  ${hints.map(h=>`<div class="banner bad">${esc(h.t)}</div>`).join('')}
+  <section class="card"><h3 style="margin-bottom:6px">Hình phạt chưa thực hiện (7 ngày gần nhất)</h3>${pend.length?pend.map(x=>{const r=rules[+x.id.replace('c','')+(x.id[0]==='c'?RULES.length:0)];return `<label class="row" style="padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-a="pay" data-i="${x.date}|${x.id}"><span><b>${esc(r?r[1]:x.id)}</b> <span class="mute small">(${vdate(x.date)}: ${esc(r?r[0]:'')})</span></span></label>`}).join(''):'<p class="mute">Không có hình phạt nào đang chờ.</p>'}</section>
+  <section class="card"><h3>Check-in kỷ luật hôm nay</h3>${RULES.map((r,i)=>rr(String(i),r)).join('')}${(S.profile.custom||[]).map((c,i)=>rr('c'+i,[c.t,c.p])+`<div style="margin:-8px 0 8px 40px"><button class="btn sm bad" data-a="rmrule" data-i="${i}">Xoá quy tắc này</button></div>`).join('')}</section>
+  <section class="card sec"><h3>Thêm quy tắc riêng</h3><div class="two"><div class="field"><label for="nr-t">Khi mình…</label><input id="nr-t" type="text" placeholder="Ví dụ: Quên ôn từ vựng đến hạn"></div><div class="field"><label for="nr-p">Thì mình phải…</label><input id="nr-p" type="text" placeholder="Ví dụ: Ôn gấp đôi vào sáng hôm sau"></div></div><button class="btn sm" data-a="addrule" style="align-self:flex-start">Thêm quy tắc</button></section></div>`;
+}
+
+function viewCommunity(){
+  const me=S.uid,rows=S.board.slice().sort((a,b)=>(b.weekMin||0)-(a.weekMin||0));
+  return `<div class="stack"><div><h2>Cộng đồng cùng luyện</h2><p class="mute">Ai bật chia sẻ sẽ hiện ở đây với tên, mục tiêu, chuỗi ngày và giờ học tuần này. Nhật ký và kho kiến thức luôn riêng tư.</p></div>
+  ${S.profile.share?'':`<div class="banner">Bạn chưa chia sẻ tiến độ. Bật trong mục Hồ sơ & mục tiêu để xuất hiện trên bảng.</div>`}
+  <section class="card scroll"><table class="board"><thead><tr><th>#</th><th>Tên</th><th>Mục tiêu</th><th>Chuỗi</th><th>Giờ tuần này</th><th>Tổng giờ</th></tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr class="${r.id===me?'me':''}"><td>${i+1}</td><td>${esc(r.name||'Ẩn danh')}${r.id===me?' (bạn)':''}</td><td>${(+r.target||0).toFixed(1)}</td><td>${+r.streak||0} ngày</td><td>${hrs(+r.weekMin||0)}</td><td>${hrs(+r.totalMin||0)}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">Chưa có ai chia sẻ.</td></tr>'}</tbody></table></section>
+  <div class="banner good"><b>Mời bạn bè dùng chung:</b> bấm Share ở góc trên bên phải trang này. Mỗi người tự đặt tên và band mục tiêu của mình.</div></div>`;
+}
+
+function viewProfile(){
+  const first=!S.profile;
+  if(!S.draft)S.draft=JSON.parse(JSON.stringify(S.profile));
+  const q=S.draft;
+  return `<div class="stack"><div><h2>${first?'Chào mừng. Tạo hồ sơ của bạn':'Hồ sơ & mục tiêu'}</h2><p class="mute">${first?'Nhập tên và band mục tiêu để cá nhân hoá gợi ý học. Bạn đổi được bất cứ lúc nào.':'Đổi mục tiêu thì gợi ý học và biểu đồ cập nhật theo.'}</p></div>
+  <section class="card sec">
+   <div class="two">${field('Tên hiển thị',inp('q.name',q.name,'maxlength="40" placeholder="Ví dụ: Uyên"'))}${field('Band mục tiêu',`<select data-f="q.target">${bandOpts(q.target,4)}</select>`)}</div>
+   <div class="field"><span class="lab">Band hiện tại theo từng kỹ năng</span><div class="grid3">${[['L','Nghe'],['R','Đọc'],['W','Viết'],['S','Nói']].map(([k,l])=>field(l,`<select data-f="q.cur.${k}">${bandOpts(q.cur[k],2)}</select>`)).join('')}</div></div>
+   <div class="two">${field('Ngày thi (không bắt buộc)',inp('q.exam',q.exam,'type="date"'))}${field('Thời gian học mỗi ngày (phút)',inp('q.dailyMin',q.dailyMin,'type="number" min="15" step="5" inputmode="numeric"'))}</div>
+   <label class="row"><input type="checkbox" data-f="q.share"${q.share?' checked':''}> Hiện tên, mục tiêu và giờ học của mình trên bảng Cộng đồng</label>
+   <button class="btn pri" data-a="saveprofile" style="align-self:flex-start">${first?'Bắt đầu học':'Lưu hồ sơ'}</button></section>
+  ${first?'':`<div class="banner good"><b>Chia sẻ trang này:</b> bấm Share ở góc trên bên phải. Người được mời tự tạo tên và mục tiêu riêng, dữ liệu học của mỗi người chỉ mình họ xem được.</div>`}</div>`;
+}
+
+/* ---------- events ---------- */
+function setPath(root,path,val){
+  const ks=path.split('.');let o=root;
+  for(let i=0;i<ks.length-1;i++)o=o[ks[i]];
+  o[ks[ks.length-1]]=val;
+}
+document.addEventListener('input',e=>{
+  const el=e.target,f=el.dataset&&el.dataset.f;if(!f)return;
+  const val=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?'':+el.value):el.value;
+  const[scope,...rest]=f.split('.'),path=rest.join('.');
+  if(scope==='d'){const d=ensureDay(S.date);setPath(d,path,val);saveDay(S.date)}
+  else if(scope==='q')setPath(S.draft,path,path==='target'||path.startsWith('cur.')?+val:val);
+});
+document.addEventListener('change',e=>{
+  const el=e.target,c=el.dataset&&el.dataset.ch;
+  if(c==='date'&&el.value){S.date=el.value;render()}
+  if(c==='kbdue'){S.kbDue=el.checked;render()}
+  if(el.dataset&&el.dataset.a==='pay'){act.pay(el.dataset.i)}
+});
+document.addEventListener('input',e=>{
+  if(e.target.dataset&&e.target.dataset.ch==='kbq'){S.kbQ=e.target.value;const pos=e.target.selectionStart;render();const n=$('#kbq');if(n){n.focus();n.setSelectionRange(pos,pos)}}
+});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]');if(!a||a.tagName==='INPUT')return;
+  const fn=act[a.dataset.a];if(fn)fn(a.dataset.i,a);
+});
+const day=()=>ensureDay(S.date);
+const act={
+  tab(id){S.tab=id;if(id==='profile'&&S.profile)S.draft=JSON.parse(JSON.stringify(S.profile));try{history.replaceState(null,'','#'+id)}catch(e){}render();scrollTo(0,0)},
+  day(n){S.date=+n===0?today():addD(S.date,+n);render()},
+  addtask(){day().plan.tasks.push({t:'',d:false});saveDay(S.date);render()},
+  rmtask(i){const d=day();d.plan.tasks.splice(+i,1);if(!d.plan.tasks.length)d.plan.tasks.push({t:'',d:false});saveDay(S.date);render()},
+  setplan(){
+    const d=day(),m=[];
+    if(!(+d.plan.min>0))m.push('thời lượng');if(!d.plan.skill)m.push('kỹ năng');if(!d.plan.obj.trim())m.push('mục tiêu cụ thể');if(!d.plan.tasks.some(t=>t.t.trim()))m.push('ít nhất một việc');
+    if(m.length)return toast('Còn thiếu: '+m.join(', '));
+    d.plan.tasks=d.plan.tasks.filter(t=>t.t.trim());d.plan.set=true;if(!d.log.skill)d.log.skill=d.plan.skill;
+    saveDay(S.date);render();
+  },
+  editplan(){const d=day();d.plan.set=false;saveDay(S.date);render()},
+  userec(i){const r=recs()[+i],d=day();d.plan.min=r.min;d.plan.skill=r.s;d.plan.obj=r.topic+'. Mong đợi: '+r.out;d.plan.tasks=TASKS[r.s].map(t=>({t,d:false}));saveDay(S.date);render()},
+  checkin(){const d=day(),n=new Date();d.checkin=pad(n.getHours())+':'+pad(n.getMinutes());saveDay(S.date);render()},
+  addmin(n){const d=day();d.log.min=(+d.log.min||0)+ +n;saveDay(S.date);render()},
+  addvocab(){day().log.vocab.push({w:'',vi:'',def:'',syn:'',col:'',ex:''});saveDay(S.date);render()},
+  rmvocab(i){day().log.vocab.splice(+i,1);saveDay(S.date);render()},
+  addgram(){day().log.grammar.push({type:'rule',t:'',ex:'',use:''});saveDay(S.date);render()},
+  rmgram(i){day().log.grammar.splice(+i,1);saveDay(S.date);render()},
+  addtake(){day().log.take.push('');saveDay(S.date);render()},
+  complete(){
+    const d=day(),l=d.log,m=[];
+    if(!(+l.min>0))m.push('thời gian học thực tế');if(!l.studied.trim())m.push('hôm nay học gì');if(!l.completed.trim())m.push('đã hoàn thành gì');if(l.take.filter(t=>t.trim()).length<3)m.push('ít nhất 3 điều rút ra');
+    if(m.length)return toast('Chưa hoàn thành được. Còn thiếu: '+m.join(', '));
+    l.take=l.take.filter(t=>t.trim());l.vocab=l.vocab.filter(v=>v.w.trim());l.grammar=l.grammar.filter(g=>g.t.trim());
+    const n=new Date();d.done=true;d.doneAt=pad(n.getHours())+':'+pad(n.getMinutes());saveDay(S.date);render();toast('Đã hoàn thành. Chuỗi hiện tại: '+streak()+' ngày');
+  },
+  reopen(){const d=day();d.done=false;saveDay(S.date);render()},
+  cat(id){S.kbCat=id;render()},
+  rev(i){
+    const[dt,k,idx,r]=i.split('|'),d=S.days[dt];if(!d)return;
+    const o=d.log[k==='vocab'?'vocab':'grammar'][+idx];if(!o)return;
+    const n=r==='ok'?Math.min(((o.rv&&o.rv.n)||0)+1,INTERVALS.length):0;
+    o.rv={n,next:addD(today(),INTERVALS[Math.max(0,Math.min(n-1,INTERVALS.length-1))]||1)};
+    if(r==='no')o.rv.next=addD(today(),1);
+    saveDay(dt);render();
+  },
+  wk(n){S.weekStart=addD(S.weekStart,+n);render()},
+  copyreport(){try{navigator.clipboard.writeText(S.report||'').then(()=>toast('Đã sao chép báo cáo'),()=>toast('Không sao chép được'))}catch(e){toast('Không sao chép được')}},
+  rule(i){const[id,s]=i.split('|'),d=ensureDay(today());const cur=d.rules[id];d.rules[id]=cur&&cur.s===s?null:{s,paid:false};if(!d.rules[id])delete d.rules[id];saveDay(today());render()},
+  pay(i){const[dt,id]=i.split('|'),d=S.days[dt];if(d&&d.rules[id]){d.rules[id].paid=true;saveDay(dt);render();toast('Đã thực hiện hình phạt')}},
+  addrule(){const t=$('#nr-t').value.trim(),p=$('#nr-p').value.trim();if(!t||!p)return toast('Nhập cả hai ô');S.profile.custom=(S.profile.custom||[]).concat({t,p});saveProfile();render()},
+  rmrule(i){S.profile.custom.splice(+i,1);saveProfile();render()},
+  saveprofile(){
+    const q=S.draft;if(!q.name.trim())return toast('Nhập tên hiển thị');
+    q.name=q.name.trim();if(!(+q.dailyMin>0))q.dailyMin=60;
+    S.profile=JSON.parse(JSON.stringify(q));S.profile.custom=S.profile.custom||[];S.draft=null;saveProfile();syncBoard();
+    S.tab='today';toast('Đã lưu hồ sơ');render();
+  }
+};
+
+/* ---------- boot ---------- */
+async function boot(){
+  const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))S.tab=h;
+  try{
+    user=await claude.use('user');db=await claude.use('db');
+    if(!db||!user){S.err='Cần đăng nhập để lưu dữ liệu học. Hãy mở trang bằng tài khoản của bạn.';render();return}
+    S.uid=await user.id();
+  }catch(e){S.err='Không kết nối được dữ liệu. Tải lại trang để thử lại.';render();return}
+  const tm=setTimeout(()=>{if(!S.loaded){S.err='Tải dữ liệu quá lâu. Kiểm tra kết nối rồi tải lại trang.';render()}},10000);
+  db.collection('data/users/'+S.uid).onSnapshot(snap=>{
+    clearTimeout(tm);
+    snap.docs.forEach(doc=>{
+      if(S.dirty.has(doc.id))return;
+      const v=JSON.parse(JSON.stringify(doc.data()));
+      if(doc.id==='profile')S.profile=v;else if(doc.id.startsWith('d-'))S.days[doc.id.slice(2)]=v;
+    });
+    S.err='';
+    const ae=document.activeElement;
+    if(S.loaded&&ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&$('#app').contains(ae)){S.stale=true;return}
+    S.loaded=true;render();
+  },()=>{S.err='Không đọc được dữ liệu. Tải lại trang để thử lại.';render()});
+  db.collection('board').onSnapshot(snap=>{
+    S.board=snap.docs.map(x=>Object.assign({id:x.id},x.data()));
+    if(S.loaded&&S.tab==='community'&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render();
+  },()=>{});
+}
+boot();
+</script>
+</body>
+</html>
